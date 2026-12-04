@@ -15,7 +15,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     node --version && \
     userdel bun && \
     groupadd -g 1000 openchamber && \
-    useradd -u 1000 -g 1000 -m -s /bin/bash openchamber
+    useradd -u 1000 -g 1000 -m -s /bin/bash openchamber && \
+    chown -R openchamber:openchamber /home/openchamber
+
+# Pre-create the dirs the settings runtime writes to. Upstream's
+# writeJsonFileAtomic only chmods a directory it just created (`created &&`
+# guard), so a pre-created .config/.local keeps the chmod from ever running
+# and avoids the EPERM spam on bind-mounted volumes (same as upstream's
+# published image).
+RUN mkdir -p /home/openchamber/.local /home/openchamber/.config /home/openchamber/.ssh /home/openchamber/workspaces && \
+    chown -R openchamber:openchamber /home/openchamber
 
 USER openchamber
 WORKDIR /home/openchamber
@@ -26,33 +35,6 @@ ENV NODE_ENV=production
 ENV OPENCHAMBER_HOST=0.0.0.0
 
 RUN npm install -g @openchamber/web opencode-ai
-
-# Upstream writeSettingsToDisk chmods the settings dir/file on every save; the
-# chmod fails with EPERM on some bind-mounted volumes, spamming errors on every
-# PUT /api/config/settings. Neutralize those three chmods (keeps the win32
-# error-handling check on the line above intact). Fails the build if upstream
-# changes the pattern, so the patch never silently stops applying. The sed
-# matches the guard with or without an extra condition (e.g. `created &&`)
-# before `process.platform !== 'win32'`.
-#
-# Example of the error this prevents:
-#
-#   503 |   const writeSettingsToDisk = async (settings) => {
-#   504 |     try {
-#   505 |       const settingsDirectory = path.dirname(SETTINGS_FILE_PATH);
-#   506 |       await fsPromises.mkdir(settingsDirectory, { recursive: true, mode: 0o700 });
-#   507 |       if (process.platform !== 'win32') await fsPromises.chmod(settingsDirectory, 0o700);
-#       |                                                              ^
-#   EPERM: operation not permitted, chmod '/home/openchamber/.config/openchamber'
-#       path: "/home/openchamber/.config/openchamber",
-#       syscall: "chmod",
-#       errno: -1,
-#       code: "EPERM"
-#     at .../@openchamber/web/server/lib/opencode/settings-runtime.js:507:58
-#   [API:PUT /api/config/settings] Failed to save settings: Error: EPERM: operation not permitted, chmod '/home/openchamber/.config/openchamber'
-RUN SETTINGS_RUNTIME="$(npm root -g)/@openchamber/web/server/lib/opencode/settings-runtime.js" && \
-    sed -i -E "s/if \([^)]*process\.platform !== 'win32'\) await fsPromises\.chmod/if (false) await fsPromises.chmod/g" "$SETTINGS_RUNTIME" && \
-    test "$(grep -c 'if (false) await fsPromises\.chmod' "$SETTINGS_RUNTIME")" -eq 3
 
 # renovate: datasource=github-releases depName=openchamber/openchamber
 ARG OPENCHAMBER_REF=v2.8.2

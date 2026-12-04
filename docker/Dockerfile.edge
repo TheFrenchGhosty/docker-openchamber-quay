@@ -10,14 +10,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     bun install --frozen-lockfile --ignore-scripts && \
     bun run build:web
 
-# Same chmod-EPERM patch as Dockerfile.release: disable the three
-# writeSettingsToDisk chmods in settings-runtime.js (build fails if the
-# upstream pattern changes). The sed matches the guard with or without an
-# extra condition (e.g. `created &&`) before `process.platform !== 'win32'`.
-RUN SETTINGS_RUNTIME=packages/web/server/lib/opencode/settings-runtime.js && \
-    sed -i -E "s/if \([^)]*process\.platform !== 'win32'\) await fsPromises\.chmod/if (false) await fsPromises.chmod/g" "$SETTINGS_RUNTIME" && \
-    test "$(grep -c 'if (false) await fsPromises\.chmod' "$SETTINGS_RUNTIME")" -eq 3
-
 
 FROM oven/bun:1.4.5
 
@@ -34,7 +26,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     node --version && \
     userdel bun && \
     groupadd -g 1000 openchamber && \
-    useradd -u 1000 -g 1000 -m -s /bin/bash openchamber
+    useradd -u 1000 -g 1000 -m -s /bin/bash openchamber && \
+    chown -R openchamber:openchamber /home/openchamber
+
+# Pre-create the dirs the settings runtime writes to. Upstream's
+# writeJsonFileAtomic only chmods a directory it just created (`created &&`
+# guard), so a pre-created .config/.local keeps the chmod from ever running
+# and avoids the EPERM spam on bind-mounted volumes (same as upstream's
+# published image).
+RUN mkdir -p /home/openchamber/.local /home/openchamber/.config /home/openchamber/.ssh /home/openchamber/workspaces && \
+    chown -R openchamber:openchamber /home/openchamber
 
 USER openchamber
 WORKDIR /home/openchamber
