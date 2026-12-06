@@ -26,7 +26,7 @@ If the container logs show:
 
 ``
 Configured OpenCode binary not found: /home/openchamber/.opencode/bin/opencode.
-```
+``
 
 1. Stop the container fully with `docker compose down`
 2. Open `data/openchamber/settings.json` and remove the `"opencodeBinary"` line.
