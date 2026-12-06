@@ -45,8 +45,6 @@ ENV PATH=/home/openchamber/.npm-global/bin:$PATH
 ENV NODE_ENV=production
 ENV OPENCHAMBER_HOST=0.0.0.0
 
-RUN npm install -g opencode-ai
-
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages/web/node_modules ./packages/web/node_modules
 COPY --from=builder /app/package.json ./package.json

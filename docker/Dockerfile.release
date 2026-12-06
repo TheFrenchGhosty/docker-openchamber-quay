@@ -34,7 +34,7 @@ ENV PATH=/home/openchamber/.npm-global/bin:$PATH
 ENV NODE_ENV=production
 ENV OPENCHAMBER_HOST=0.0.0.0
 
-RUN npm install -g @openchamber/web opencode-ai
+RUN npm install -g @openchamber/web
 
 # renovate: datasource=github-releases depName=openchamber/openchamber
 ARG OPENCHAMBER_REF=v2.9.0
