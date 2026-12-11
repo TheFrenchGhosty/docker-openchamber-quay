@@ -37,7 +37,7 @@ ENV OPENCHAMBER_HOST=0.0.0.0
 RUN npm install -g @openchamber/web
 
 # renovate: datasource=github-releases depName=openchamber/openchamber
-ARG OPENCHAMBER_REF=v2.9.0
+ARG OPENCHAMBER_REF=v2.10.0
 ADD --chmod=0644 https://raw.githubusercontent.com/openchamber/openchamber/${OPENCHAMBER_REF}/scripts/docker-entrypoint.sh /home/openchamber/openchamber-entrypoint.sh
 # Shim the source-tree layout the upstream entrypoint expects (packages/web/bin/cli.js)
 # onto the npm-global package install
