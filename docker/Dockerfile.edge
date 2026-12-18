@@ -1,6 +1,6 @@
 # OpenChamber - latest source build from upstream main, variant tag :edge
 
-FROM oven/bun:1.4.5 AS builder
+FROM oven/bun:1.5.0 AS builder
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -11,7 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     bun run build:web
 
 
-FROM oven/bun:1.4.5
+FROM oven/bun:1.5.0
 
 # Debian's nodejs is 20.x, older than the >=24.14.0 that @openchamber/web
 # requires, so install Node from the official tarball instead.
